@@ -1,0 +1,10 @@
+# CPU smoke test of the whole pipeline (train -> simulate -> score); results are meaningless by design
+dataset: lerobot/pusht
+demos: [10]
+seeds: [0]
+eval_episodes: 2
+eval_seed: 100000
+policies:
+  - type: act
+    steps: 20
+    batch_size: 4
