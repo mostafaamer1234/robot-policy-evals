@@ -1,0 +1,16 @@
+# Laptop-scale version of the study (Apple M5 Max, MPS): equal 10k-step budget for both policies.
+# Measured: ACT ~0.12 s/step, Diffusion ~0.76 s/step at batch 64 -> ~10 h total.
+# Both policies are under-trained relative to published recipes (e.g. 100k-200k steps), so absolute
+# success rates are lower bounds; the comparison is at equal optimizer steps and data.
+dataset: lerobot/pusht
+demos: [25, 50, 100, 206]
+seeds: [0]
+eval_episodes: 100
+eval_seed: 100000
+policies:
+  - type: act
+    steps: 10000
+    batch_size: 64
+  - type: diffusion
+    steps: 10000
+    batch_size: 64

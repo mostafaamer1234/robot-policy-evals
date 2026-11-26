@@ -3,7 +3,7 @@ name = "robot-policy-evals"
 version = "0.1.0"
 description = "Data-scaling study of imitation-learning policies (ACT vs Diffusion Policy) on PushT, with a statistically sound eval harness"
 requires-python = ">=3.10"
-dependencies = ["lerobot[pusht,training]==0.7.0", "pyyaml", "matplotlib"]
+dependencies = ["lerobot[pusht,training,diffusion]==0.7.0", "pyyaml", "matplotlib"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

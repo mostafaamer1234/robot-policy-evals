@@ -3,3 +3,4 @@ outputs/
 .venv/
 __pycache__/
 *.mp4
+study.log

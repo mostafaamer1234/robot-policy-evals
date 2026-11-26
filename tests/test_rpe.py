@@ -36,6 +36,12 @@ def test_aggregate_pools_seeds_and_reports_ci(tmp_path):
     assert "ACT | 50 | 2 | 200 | 35%" in to_markdown(rows)
 
 
+@pytest.mark.parametrize("plan_file", ["data_scaling.yaml", "data_scaling_local.yaml"])
+def test_plans_are_valid(plan_file):
+    cells, plan = load_plan(ROOT / "configs" / plan_file)
+    assert {c.policy for c in cells} == {"act", "diffusion"} and plan["eval_episodes"] >= 100
+
+
 def test_plan_expands_to_full_grid_and_cli_uses_subset():
     cells, plan = load_plan(ROOT / "configs" / "data_scaling.yaml")
     assert len(cells) == 2 * 4 * len(plan["seeds"])
