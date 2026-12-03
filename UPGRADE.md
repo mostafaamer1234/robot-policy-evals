@@ -77,7 +77,7 @@ Run 12 tests at the 5% level and you expect about one false positive by luck. Ho
 - *"What don't your numbers cover?"* Training-seed variance (one seed so far; the three-seed study is configured, with runtime estimated at about 20 h). Also behaviour beyond 10k training steps, so every number is a lower bound.
 - *"How do you know the harness is right?"* Every statistic is tested against SciPy/statsmodels values. The metric definitions are tested against the simulator. The new evaluator reproduces LeRobot's per-episode rewards. A smoke test trains, interrupts, resumes, and checks that the resumed model matches the uninterrupted one.
 
-**Mapping to evaluating LLM features (Rillet):**
+**Mapping to evaluating LLM features:**
 
 | This repo | An accounting AI feature |
 |---|---|
