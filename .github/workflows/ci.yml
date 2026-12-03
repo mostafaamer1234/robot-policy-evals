@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, production-upgrade]
   pull_request:
 
 permissions:
@@ -11,10 +11,21 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: pip install pyyaml matplotlib pytest
-      - run: python -m pytest -q tests
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      # CPU-only torch so the seeding tests run; LeRobot is not installed, so the end-to-end
+      # smoke test and the gym-pusht regression test are skipped with a stated reason.
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[dev]"
+      - run: ruff check rpe tests
+      - run: ruff format --check rpe tests
+      - run: mypy rpe
+      - run: rpe validate configs/*.yaml
+      - run: python -m pytest -q
