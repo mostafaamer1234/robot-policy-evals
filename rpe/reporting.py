@@ -152,7 +152,14 @@ def plot_results(results_dir: Path) -> list[Path]:
 
     cells = read_table(results_dir / "cells")
     runs = read_table(results_dir / "runs")
+    ticks = sorted(int(d) for d in cells["demos"].unique())
     written = []
+
+    def demo_axis(ax: Any) -> None:
+        ax.set_xscale("log")
+        ax.set_xticks(ticks, labels=[str(t) for t in ticks])
+        ax.minorticks_off()
+        ax.set_xlabel("Demonstrations (log scale)")
 
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
     for policy, g in cells.groupby("policy", sort=True):
@@ -175,9 +182,8 @@ def plot_results(results_dir: Path) -> list[Path]:
             ax.scatter(r["demos"], 100 * r["success_rate"], s=12, alpha=0.5, color=line[0].get_color())
     seeds = int(cells["training_seeds"].max())
     ci = "hierarchical bootstrap 95% CI; dots = seeds" if seeds > 1 else "Wilson 95% CI, 1 training seed"
+    demo_axis(ax)
     ax.set(
-        xscale="log",
-        xlabel="Demonstrations (log scale)",
         ylabel="Success rate (%)",
         ylim=(0, 100),
         title=f"PushT success vs. demonstrations ({ci})",
@@ -202,7 +208,7 @@ def plot_results(results_dir: Path) -> list[Path]:
     axes[0].axhline(0.95, color="grey", lw=0.8, ls="--")
     axes[1].set(title="Mean max scaled reward = clip(cov/0.95, 0, 1)", ylabel="reward", ylim=(0, 1))
     for ax in axes:
-        ax.set(xscale="log", xlabel="Demonstrations (log scale)")
+        demo_axis(ax)
         ax.title.set_fontsize(9)
         ax.grid(alpha=0.3)
         ax.legend()
