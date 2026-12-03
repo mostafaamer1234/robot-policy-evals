@@ -1,4 +1,5 @@
-# The laptop run that was actually performed (Nov 25-26, 2026; Apple M5 Max, MPS; ~23 h wall clock).
+# The laptop run that was actually performed (Nov 25-26, 2026; Apple M5 Max, MPS; ~23 h wall clock,
+# ~10 h of it training/evaluating -- the rest was a stall during the last cell).
 # ONE training seed per cell. Kept exactly as run so `rpe import-legacy` can verify those checkpoints.
 # Both policies are under-trained relative to published recipes (100k-200k steps), so absolute
 # success rates are lower bounds; the comparison is at equal optimizer steps and data.

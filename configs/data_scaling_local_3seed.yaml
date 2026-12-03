@@ -1,7 +1,7 @@
 # Laptop-scale study with three training seeds per cell (the multi-seed version of data_scaling_local).
 # Seed 0 reuses the measured checkpoints after `rpe import-legacy configs/data_scaling_local.yaml`
-# (identical train_hash); seeds 1 and 2 are new. Estimated ~46 h on an M5 Max (MPS) for seeds 1-2,
-# plus ~25 min to re-evaluate seed 0 with the current evaluator. NOT YET RUN: results pending.
+# (identical train_hash); seeds 1 and 2 are new. Estimated ~20 h of compute on an M5 Max (MPS) for
+# seeds 1-2 (seed 0 took ~10 h of compute), plus ~25 min to re-evaluate seed 0. NOT YET RUN: results pending.
 name: data_scaling_local_3seed
 description: ACT vs Diffusion Policy on PushT, 10k steps, 3 training seeds
 dataset: lerobot/pusht

@@ -9,56 +9,111 @@
 **Setup:**
 - **Task:** [PushT](https://github.com/huggingface/gym-pusht). Push a T-shaped block into a target pose. 206 human teleoperated demonstrations (`lerobot/pusht`).
 - **Policies:** ACT and Diffusion Policy as implemented in [LeRobot](https://github.com/huggingface/lerobot) 0.7.0, with identical step budgets and batch sizes.
-- **Data scaling:** 25, 50, 100 and 206 demonstrations as *nested* seeded subsets, so each smaller set is contained in the larger ones. That isolates the effect of quantity from the luck of which demos were drawn.
-- **Evaluation:** every trained policy runs **100 simulated rollouts on fixed held-out environment seeds**. Success is reported with **95% Wilson score intervals**, which stay honest near 0% and 100%, together with the average maximum target coverage.
+- **Data scaling:** 25, 50, 100 and 206 demonstrations as *nested* seeded subsets, so each smaller set is contained in the larger ones. Moving right on the curve only adds data.
+- **Evaluation:** every trained model runs **100 simulated rollouts from the same fixed start states** (environment seeds 100000–100099), so comparisons between models are paired. Three metrics are reported separately (definitions below), success with **95% Wilson score intervals**, and pairwise differences with exact paired tests and a Holm correction.
 
-## Results
+## Metrics
 
-Laptop-scale run (`configs/data_scaling_local.yaml`): both policies trained for the same 10,000 optimizer steps at batch size 64 on an Apple M5 Max (MPS), one training seed per cell, 100 evaluation rollouts per cell.
+gym-pusht computes `coverage` = share of the target area covered by the block, after every step.
 
-![Success vs. demonstrations](results/scaling.png)
+| Column | Definition | Notes |
+|---|---|---|
+| `success_rate` | share of rollouts where coverage exceeded **0.95** at some step (the episode ends there) | the headline metric |
+| `mean_max_coverage` | best raw coverage reached per rollout, averaged | partial credit, in true units |
+| `mean_max_scaled_reward` | best gym-pusht reward per rollout, averaged; reward = `clip(coverage / 0.95, 0, 1)` | **not** a coverage percentage: 1.0 means "at least 95% covered" |
 
-| Policy | Demonstrations | Success rate (95% CI) | Avg. max coverage |
+Earlier versions of this README labelled the scaled reward as "coverage". That is fixed; `tests/test_metrics.py` pins the definitions and checks them against the simulator.
+
+## Results (measured: one training seed per cell)
+
+Laptop-scale run (`configs/data_scaling_local.yaml`): both policies trained for the same 10,000 optimizer steps at batch size 64 on an Apple M5 Max (MPS), **one training seed per cell**, 100 evaluation rollouts per cell, about 23 hours wall clock.
+
+![Success vs. demonstrations](results/scaling_success.png)
+
+| Policy | Demos | Success rate (95% Wilson CI) | Mean max coverage | Mean max scaled reward |
+|---|---|---|---|---|
+| ACT | 25 | 0% (0–4%) | 0.26 | 0.28 |
+| ACT | 50 | 0% (0–4%) | 0.30 | 0.32 |
+| ACT | 100 | 0% (0–4%) | 0.34 | 0.36 |
+| ACT | 206 | 1% (0–5%) | 0.38 | 0.40 |
+| Diffusion | 25 | 5% (2–11%) | 0.45 | 0.47 |
+| Diffusion | 50 | 10% (6–17%) | 0.60 | 0.63 |
+| Diffusion | 100 | 24% (17–33%) | 0.71–0.72 | 0.75 |
+| Diffusion | 206 | 28% (20–37%) | 0.82–0.83 | 0.86 |
+
+These runs were evaluated with LeRobot's CLI, which logs only the scaled reward. Raw coverage is recovered exactly for failed rollouts; for successful ones it is only known to exceed 0.95, hence the narrow ranges. New runs record raw coverage directly.
+
+**Pre-specified comparisons** (paired exact McNemar test on the same 100 start states; Holm-adjusted across the 12 comparisons in [`results/comparisons.csv`](results/comparisons.csv)):
+
+| Comparison | Difference (95% CI) | Only A solved / only B solved | p (Holm) |
 |---|---|---|---|
-| ACT | 25 | 0% (0%–4%) | 0.28 |
-| ACT | 50 | 0% (0%–4%) | 0.32 |
-| ACT | 100 | 0% (0%–4%) | 0.36 |
-| ACT | 206 | 1% (0%–5%) | 0.40 |
-| Diffusion | 25 | 5% (2%–11%) | 0.47 |
-| Diffusion | 50 | 10% (6%–17%) | 0.63 |
-| Diffusion | 100 | 24% (17%–33%) | 0.75 |
-| Diffusion | 206 | 28% (20%–37%) | 0.86 |
+| Diffusion 206 vs 25 demos (primary) | +23 pts (+13 to +33) | 27 / 4 | <0.001 |
+| Diffusion 100 vs 50 | +14 pts (+4 to +24) | 20 / 6 | 0.075 |
+| Diffusion 206 vs 100 | +4 pts (−8 to +16) | 21 / 17 | 1.0 |
+| Diffusion vs ACT at 206 demos | +27 pts (+18 to +37) | 28 / 1 | <0.001 |
 
 **What it shows:**
-- **Diffusion Policy improves steadily with data:** 5% at 25 demos to 28% at 206, with coverage rising from 0.47 to 0.86. Most of the gain comes by 100 demos; the 100 and 206 intervals overlap, so this run cannot separate them.
-- **ACT barely succeeds at this budget.** Coverage still rises with data (0.28 to 0.40), so it is learning, but it rarely finishes the push.
-- **At equal steps, Diffusion with 25 demos beats ACT with all 206.**
+- **Diffusion Policy improves with data:** 5% at 25 demos to 28% at 206 (primary comparison, p < 0.001 after correction). Raw coverage rises from 0.45 to 0.82.
+- **The curve's shape is not resolved.** 100 vs 206 is not distinguishable (p ≈ 0.63 unadjusted), and 50 vs 100 is suggestive but does not survive the multiple-comparison correction.
+- **ACT barely succeeds at this budget.** Coverage still rises with data (0.26 to 0.38), so it is learning. At equal steps, Diffusion beats ACT from 50 demos up.
 
 **Limits:**
-- 10k steps is well below published training recipes, so every number here is a lower bound. ACT in particular may simply need more steps; this run does not show where it would end up.
-- One training seed per cell. The intervals cover evaluation noise across 100 rollouts, not variation between training runs. `configs/data_scaling.yaml` runs three seeds per cell on a CUDA GPU.
+- **One training seed per cell.** The intervals cover evaluation noise (which start states were drawn), not training-run variance; a second seed could move a cell by more than its interval. The three-seed version is configured but **not yet run** (results pending; see below).
+- 10k steps is well below published training recipes, so every number is a lower bound. ACT's default 100-step open-loop action chunk is a likely reason it fails here; that is a hypothesis, not a finding.
 
-Full numbers: [`results/summary.md`](results/summary.md), [`results/summary.json`](results/summary.json).
+All numbers come from [`results/`](results/), generated by `rpe analyze` / `rpe plot`, never edited by hand.
+
+## Three training seeds: pending
+
+`configs/data_scaling_local_3seed.yaml` (laptop, 10k steps) and `configs/data_scaling.yaml` (CUDA GPU, 30k steps) run **three training seeds per cell**. The laptop version reuses the measured seed-0 models (their training configs are verified on import) and trains seeds 1 and 2:
+
+```bash
+make import-legacy                 # once: verify and adopt the measured seed-0 runs
+make study-3seed DEVICE=mps        # = rpe run configs/data_scaling_local_3seed.yaml --device mps, then analyze + plot
+```
+
+Estimated runtime on an M5 Max: **about 20 hours** of compute for the 16 new models, plus ~25 min to re-evaluate seed 0 with the current evaluator. Basis: seed 0 took about 10 h of compute; its 23 h wall clock includes a ~13 h stall in the last cell (no training steps between 54 min and 13 h 49 min, consistent with the laptop sleeping), so keep the machine awake. The run is resumable at checkpoint granularity (every 2,000 steps), and `--only <cell>` lets several workers share the grid. Results will be written to `results/three_seed/` with per-seed rates, between-seed SD, and a bootstrap over seeds.
 
 ## Reproduce
 
 ```bash
-pip install -e ".[dev]"
-pytest -q tests                                                    # harness tests (no GPU needed)
-python -m rpe.experiment --plan configs/smoke.yaml --device cpu    # 2-minute end-to-end smoke test
-python -m rpe.experiment --plan configs/data_scaling_local.yaml --device mps   # the run above (~23 h on an M5 Max)
-python -m rpe.experiment --plan configs/data_scaling.yaml          # full 3-seed study on a CUDA GPU
-python -m rpe.analysis --runs runs --out results                   # table + scaling plot
+python3.12 -m venv .venv && make install-lerobot     # LeRobot 0.7.0 + dev tools (requires Python 3.12)
+make check                                           # lint, types, config validation, tests
+rpe run configs/smoke.yaml --device cpu              # ~1-minute end-to-end smoke test
+rpe run configs/data_scaling_local.yaml --device mps # the measured run (~10 h compute)
+rpe analyze --config configs/data_scaling_local.yaml --out results && rpe plot results
 ```
 
-The runner can resume: finished cells are skipped. `--only act_demos50_seed0` runs one cell, so several workers can share a GPU.
+`rpe plan <config>` shows which cells are complete, trained, partial or pending. `rpe run --dry-run` prints the exact training and evaluation commands.
+
+## How it works
+
+```
+configs/*.yaml ──> rpe.config (pydantic; cells, train_hash, eval_hash)
+                     │
+rpe run ──> rpe.runner ──> rpe.training ──> python -m rpe.lerobot_entry ──> lerobot_train  (seeded, checkpointed, resumable)
+                     │                └──> train.done
+                     └──> rpe.evaluation ──> python -m rpe.evaluation.rollout ──> instrumented PushT (raw coverage)
+                                         └──> eval/episodes.{csv,parquet}, result.json, manifest.json
+rpe analyze ──> rpe.analysis + rpe.stats ──> results/{episodes,runs,cells,comparisons}.{csv,parquet}, summary.md
+rpe plot    ──> results/scaling_success.png, results/scaling_partial_credit.png
+```
+
+- **Reproducibility.** Each cell has a `manifest.json` (git SHA and dirty flag, config hash, package versions, device, seeds, per-session status). Training and evaluation seed Python, NumPy and PyTorch and request deterministic kernels; environment resets use fixed seeds. On CPU, a training run interrupted and resumed reproduces the uninterrupted model (checked by the smoke test). GPU/MPS kernels may still differ in the last bits.
+- **Safe resume.** Progress markers are written atomically and carry hashes of what produced them; a cell whose configuration changed raises an error instead of being reused.
 
 ## Layout
 
 ```
-rpe/experiment.py     plan -> nested demo subsets -> lerobot-train -> lerobot-eval -> result.json per cell
-rpe/analysis.py       pools seeds, Wilson intervals, markdown table, scaling plot
-configs/              data_scaling.yaml (full study), data_scaling_local.yaml (laptop run), smoke.yaml (CPU check)
-results/              summary table, JSON and scaling plot from the laptop run
-tests/                subset nesting, Wilson interval values, aggregation, CLI construction
+rpe/config.py         typed study config, cells and hashes        rpe/stats.py       Wilson, Newcombe, Fisher, McNemar, Holm, bootstrap
+rpe/data.py           nested demonstration subsets                rpe/metrics.py     success / coverage / scaled reward definitions
+rpe/seeding.py        seeds and determinism flags                 rpe/analysis.py    per-run, per-cell and comparison tables
+rpe/training.py       LeRobot training, checkpoints, resume       rpe/reporting.py   CSV/Parquet, summary.md, plots
+rpe/evaluation/       instrumented rollouts, per-episode records  rpe/legacy.py      verified import of pre-0.2 runs
+rpe/runner.py         orchestration, manifests                    rpe/cli.py         `rpe` command
+configs/              data_scaling_local (measured, 1 seed), data_scaling_local_3seed, data_scaling (GPU), smoke
+results/              generated tables, summary and plots for the measured run
+tests/                stats vs SciPy references, metrics vs gym-pusht, config validation, seeding, pipeline, smoke
 ```
+
+See [UPGRADE.md](UPGRADE.md) for what changed in 0.2 and a plain-English guide to the statistics.

@@ -49,7 +49,7 @@ results:         ## regenerate results/ (tables, summary.md, plots) from the mea
 plan-3seed:      ## status of every cell of the 3-seed laptop study
 	$(PY) -m rpe plan configs/data_scaling_local_3seed.yaml --runs $(RUNS)
 
-study-3seed:     ## run the 3-seed laptop study (~46 h on an M5 Max; resumable)
+study-3seed:     ## run the 3-seed laptop study (~20 h compute on an M5 Max; resumable)
 	$(PY) -m rpe run configs/data_scaling_local_3seed.yaml --device $(DEVICE) --runs $(RUNS)
 	$(PY) -m rpe analyze --config configs/data_scaling_local_3seed.yaml --runs $(RUNS) --out results/three_seed
 	$(PY) -m rpe plot results/three_seed
