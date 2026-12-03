@@ -1,10 +1,14 @@
-# CPU smoke test of the whole pipeline (train -> simulate -> score); results are meaningless by design
+# End-to-end smoke test of the pipeline (train -> checkpoint -> resume logic -> simulate -> score) on CPU.
+# A few minutes; the numbers are meaningless by design.
+name: smoke
 dataset: lerobot/pusht
 demos: [10]
-seeds: [0]
-eval_episodes: 2
-eval_seed: 100000
+training_seeds: [0]
 policies:
-  - type: act
-    steps: 20
-    batch_size: 4
+  - {type: act, steps: 20, batch_size: 4, save_freq: 10}
+eval:
+  episodes: 2
+  seed: 100000
+  batch_size: 2
+  max_steps: 50
+  videos: 0

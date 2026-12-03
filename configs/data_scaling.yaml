@@ -1,13 +1,16 @@
-# How does PushT success scale with demonstrations for ACT vs Diffusion Policy?
-dataset: lerobot/pusht          # 206 human teleoperated demonstrations
-demos: [25, 50, 100, 206]       # nested subsets (each smaller set is contained in the larger ones)
-seeds: [0]                      # training seeds; add more if budget allows
-eval_episodes: 100              # simulated rollouts per cell, on fixed held-out environment seeds
-eval_seed: 100000
+# Full study for a CUDA GPU: longer training and three training seeds per cell. Not yet run.
+name: data_scaling
+description: ACT vs Diffusion Policy on PushT, 30k steps, 3 training seeds
+dataset: lerobot/pusht
+total_episodes: 206
+demos: [25, 50, 100, 206]
+training_seeds: [0, 1, 2]
+subset_seed: 0
 policies:
-  - type: act
-    steps: 30000
-    batch_size: 64
-  - type: diffusion
-    steps: 30000
-    batch_size: 64
+  - {type: act, steps: 30000, batch_size: 64, save_freq: 5000}
+  - {type: diffusion, steps: 30000, batch_size: 64, save_freq: 5000}
+eval:
+  episodes: 100
+  seed: 100000
+  batch_size: 25
+primary_comparison: [diffusion, 25, 206]

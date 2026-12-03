@@ -4,3 +4,8 @@ outputs/
 __pycache__/
 *.mp4
 study.log
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
